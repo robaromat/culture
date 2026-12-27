@@ -69,6 +69,7 @@
 .prov.p-prime { background: #0F79AF; }
 .prov.p-arte { background: #E8502D; }
 .prov.p-francetv { background: #1D2A86; }
+.prov.p-disney { background: #113CCF; }
 .prov.p-canal { background: #111; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
 .stars { display: inline-flex; gap: 1px; color: var(--gold); }
 .stars svg.i { width: 13px; height: 13px; }
