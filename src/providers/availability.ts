@@ -36,8 +36,8 @@ export function trackedAvailability(wp: WatchProviders | undefined, tracked: Tra
 
 export const STALE_AFTER_DAYS = 7;
 
-/** Date d'ajout de nouveaux fournisseurs suivis (Arte, France TV) : les vérifications antérieures sont à refaire. */
-export const PROVIDERS_CHANGED_AT = '2026-11-21T00:00:00Z';
+/** Date d'ajout de nouveaux fournisseurs suivis (dernier : Disney+) : les vérifications antérieures sont à refaire. */
+export const PROVIDERS_CHANGED_AT = '2026-12-28T00:00:00Z';
 
 export function isStale(checkedAt: string | undefined, now = Date.now()): boolean {
   if (!checkedAt || checkedAt < PROVIDERS_CHANGED_AT) return true;

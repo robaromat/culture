@@ -26,6 +26,7 @@ export const DEFAULT_PROVIDERS: TrackedProvider[] = [
   { key: 'netflix', name: 'Netflix', tmdbIds: [8, 1796], enabled: true },
   { key: 'prime', name: 'Prime Video', tmdbIds: [119, 2100], enabled: true },
   { key: 'canal', name: 'Canal+', tmdbIds: [381], enabled: true },
+  { key: 'disney', name: 'Disney+', tmdbIds: [337], enabled: true, aliases: ['Disney Plus'] },
   // Plateformes gratuites (offre « free » chez JustWatch) : Arte (arte.tv) et France TV (france.tv).
   { key: 'arte', name: 'Arte', tmdbIds: [234], enabled: true, aliases: ['arte.tv'] },
   { key: 'francetv', name: 'France TV', tmdbIds: [236], enabled: true, aliases: ['france.tv', 'francetv', 'france tv'] },
