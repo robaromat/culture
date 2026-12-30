@@ -8,10 +8,14 @@ export type Status = 'a_decouvrir' | 'en_cours' | 'termine';
 export type Provider = 'tmdb' | 'openlibrary' | 'spotify' | 'imdb' | 'manual';
 export type SpotifySubtype = 'album' | 'track' | 'artist' | 'show' | 'episode';
 
+export type TagKind = 'tag' | 'genre';
+
 export interface Tag {
   id: string; // « t_… »
   name: string;
   color: string; // #RRGGBB
+  /** « genre » (comédie, polar…) ou tag personnel ; absent = tag créé avant la séparation. */
+  kind?: TagKind;
 }
 
 export interface Availability {
@@ -29,7 +33,9 @@ export interface Item {
   cover: string | null; // URL, jamais de fichier stocké
   status: Status;
   rating: number; // 0 à 5, 0 = non noté
-  tags: string[]; // ids de Tag
+  tags: string[]; // ids de Tag (genres compris)
+  /** Qui a fixé les genres ; absent = pas encore classée. */
+  genresFrom?: 'tmdb' | 'manual';
   notes: string;
   link: string | null;
   /** id = identifiant chez le fournisseur (TMDB, clé Open Library « /works/… », id Spotify). imdbId sert à repérer les doublons. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addItem, createTag, deleteTag, mergeTags, setStatus, updateItem, type ItemDraft } from './ops';
+import { adoptGenres, applyGenres, genreNames, needsGenres } from './genres';
+import { addItem, createTag, deleteTag, mergeTags, setStatus, updateItem, updateTag, type ItemDraft } from './ops';
 import { filterItems, sortItems, type Filters } from './filter';
 import type { DataFile } from './types';
 
@@ -8,7 +9,7 @@ const draft = (over: Partial<ItemDraft> = {}): ItemDraft => ({
   tags: [], notes: '', link: null, source: { provider: 'manual', id: null, subtype: null }, recommendedBy: '', ...over,
 });
 const empty: DataFile = { schemaVersion: 1, tags: [], items: [] };
-const all: Filters = { category: 'all', status: 'all', tags: [], query: '', onlyProviders: null };
+const all: Filters = { category: 'all', status: 'all', tags: [], genres: [], query: '', onlyProviders: null };
 
 describe('opérations', () => {
   it('ajoute une fiche en tête avec des dates', () => {
@@ -70,8 +71,10 @@ describe('filtres et tri', () => {
   it('recherche sans accents', () => {
     expect(filterItems(d.items, { ...all, query: 'carrere' }).map((i) => i.title)).toEqual(['Yoga']);
   });
-  it('combine les tags en ET', () => {
-    expect(filterItems(d.items, { ...all, tags: ['a', 'b'] }).map((i) => i.title)).toEqual(['Perfect Days']);
+  it('combine les tags en OU, et les genres avec les tags en ET', () => {
+    expect(filterItems(d.items, { ...all, tags: ['a', 'b'] }).map((i) => i.title).sort()).toEqual(['Anatomie d’une chute', 'Perfect Days', 'Yoga']);
+    expect(filterItems(d.items, { ...all, tags: ['b', 'zzz'] }).map((i) => i.title).sort()).toEqual(['Anatomie d’une chute', 'Perfect Days']);
+    expect(filterItems(d.items, { ...all, tags: ['b'], genres: ['a', 'zzz'] }).map((i) => i.title)).toEqual(['Perfect Days']);
   });
   it('« À voir » inclut les séries en cours', () => {
     const e = addItem(d, draft({ title: 'Dark', category: 'serie', status: 'en_cours' })).data;
@@ -90,5 +93,37 @@ describe('filtres et tri', () => {
   });
   it('trie par note puis date', () => {
     expect(sortItems(d.items, 'rating')[0]?.title).toBe('Perfect Days');
+  });
+});
+
+describe('genres', () => {
+  const tmdb = { provider: 'tmdb' as const, id: '1', subtype: null };
+  const old = () => {
+    const d = addItem({ schemaVersion: 1, tags: [{ id: 't_c', name: 'Comédie', color: '#000' }, { id: 't_f', name: 'en famille', color: '#000' }], items: [] }, draft({ title: 'Heat', tags: ['t_c', 't_f'], source: tmdb }));
+    return { d: d.data, id: d.id };
+  };
+  it('traduit les genres TMDB, films et séries', () => {
+    expect(genreNames([80, 18, 10770])).toEqual(['polar', 'drame']);
+    expect(genreNames([10759, 12])).toEqual(['action', 'aventure']);
+  });
+  it('range les anciens tags de genre, une seule fois', () => {
+    const a = adoptGenres(old().d);
+    expect(a.tags.map((t) => t.kind)).toEqual(['genre', undefined]);
+    expect(adoptGenres(a)).toBe(a);
+    const back = updateTag(a, 't_c', { kind: 'tag' });
+    expect(adoptGenres(back)).toBe(back);
+  });
+  it('remplace le mauvais genre, garde les tags personnels et la date de modification', () => {
+    const { d, id } = old();
+    expect(needsGenres(d.items[0]!)).toBe(true);
+    const r = applyGenres(d, new Map([[id, ['polar', 'science-fiction']]]));
+    expect(r.items[0]).toMatchObject({ tags: ['t_f', 'g_polar', 'g_science-fiction'], genresFrom: 'tmdb', updatedAt: d.items[0]!.updatedAt });
+    expect(needsGenres(r.items[0]!)).toBe(false);
+    expect(applyGenres(d, new Map([[id, ['comédie']]])).items[0]!.tags).toEqual(['t_f', 't_c']);
+  });
+  it('laisse les genres choisis à la main, et ceux que TMDB ne connaît pas', () => {
+    const { d, id } = old();
+    expect(applyGenres(updateItem(d, id, { genresFrom: 'manual' }), new Map([[id, ['polar']]])).items[0]!.tags).toEqual(['t_c', 't_f']);
+    expect(applyGenres(d, new Map([[id, []]])).items[0]!.tags).toEqual(['t_c', 't_f']);
   });
 });

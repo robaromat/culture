@@ -7,6 +7,7 @@ import { CAT_ICON, CATEGORY_ORDER } from '../components/catIcon';
 import { engine } from '../sync/store';
 import { hrefFor, hrefOf, navigate, route } from '../router';
 import { CATEGORIES, statusLabel } from '../model/labels';
+import { isGenre } from '../model/genres';
 import { filterItems, sortItems, SORT_LABELS, type StatusFilter } from '../model/filter';
 import type { DataFile, Item, Tag } from '../model/types';
 import { fCategory, fQuery, fStatus, fSubs, fTags, hasActiveFilters, resetFilters, sheet, sortKey, viewMode } from '../state/ui';
@@ -78,17 +79,19 @@ export function Library() {
 }
 
 function LibraryList({ data, selectedId }: { data: DataFile; selectedId: string | null }) {
+  const genreIds = useMemo(() => new Set(data.tags.filter(isGenre).map((t) => t.id)), [data.tags]);
   const filters = {
     category: fCategory.value,
     status: fStatus.value,
-    tags: fTags.value,
+    tags: fTags.value.filter((t) => !genreIds.has(t)),
+    genres: fTags.value.filter((t) => genreIds.has(t)),
     query: fQuery.value,
     onlyProviders: fSubs.value ? enabledProviderKeys() : null,
   };
   const items = useMemo(
     () => sortItems(filterItems(data.items, filters), sortKey.value),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data.items, filters.category, filters.status, filters.tags, filters.query, fSubs.value, sortKey.value],
+    [data.items, filters.category, filters.status, fTags.value, genreIds, filters.query, fSubs.value, sortKey.value],
   );
   const tagMap = useMemo(() => new Map(data.tags.map((t) => [t.id, t])), [data.tags]);
   const n = items.length;
@@ -129,9 +132,13 @@ function LibraryList({ data, selectedId }: { data: DataFile; selectedId: string 
             </button>
           ))}
         </span>
-        <button class={`fbtn tagsbtn ${fTags.value.length ? 'on' : ''}`} onClick={() => (sheet.value = 'tags')}>
+        <button class={`fbtn tagsbtn ${filters.genres.length ? 'on' : ''}`} onClick={() => (sheet.value = 'genres')}>
+          <Icon name="film" />
+          {filters.genres.length ? `Genres · ${filters.genres.length}` : 'Genres'}
+        </button>
+        <button class={`fbtn tagsbtn ${filters.tags.length ? 'on' : ''}`} onClick={() => (sheet.value = 'tags')}>
           <Icon name="tag" />
-          {fTags.value.length ? `Tags · ${fTags.value.length}` : 'Tags'}
+          {filters.tags.length ? `Tags · ${filters.tags.length}` : 'Tags'}
         </button>
         <button class={`fbtn ${fSubs.value ? 'on' : ''}`} aria-pressed={fSubs.value} onClick={() => (fSubs.value = !fSubs.value)}>
           Sur mes abonnements
@@ -190,12 +197,15 @@ function SyncAlert() {
 }
 
 function Row({ it, tagMap, current }: { it: Item; tagMap: Map<string, Tag>; current: boolean }) {
+  const tags = it.tags.map((id) => tagMap.get(id)).filter((t): t is Tag => !!t);
+  const genres = tags.filter(isGenre).map((t) => t.name).join(', ');
   return (
     <a class="row" href={hrefOf({ name: 'item', id: it.id })} aria-current={current ? 'true' : undefined}>
       <div class="thumb"><Cover category={it.category} title={it.title} creator={it.creator} cover={it.cover} /></div>
       <div class="r-body">
         <div class="r-title">{it.title}</div>
         <div class="r-meta">{[it.creator, it.year].filter(Boolean).join(' · ')}</div>
+        {genres && <div class="r-meta r-genres">{genres}</div>}
         <div class="r-line">
           {it.status === 'termine' && (
             <span class="st done"><Icon name="check" />{statusLabel('termine', it.category)}</span>
@@ -203,10 +213,7 @@ function Row({ it, tagMap, current }: { it: Item; tagMap: Map<string, Tag>; curr
           {it.status === 'en_cours' && <span class="st doing">{statusLabel('en_cours', it.category)}</span>}
           <Stars value={it.rating} />
           <ProviderBadges item={it} />
-          {it.tags.map((id) => {
-            const t = tagMap.get(id);
-            return t ? <TagChip key={id} tag={t} /> : null;
-          })}
+          {tags.filter((t) => !isGenre(t)).map((t) => <TagChip key={t.id} tag={t} />)}
         </div>
       </div>
     </a>
@@ -226,7 +233,7 @@ function EmptyState({ total }: { total: number }) {
   const q = fQuery.value.trim();
   if (q) {
     // Le titre existe peut-être, mais masqué par un autre filtre (statut, catégorie, tags…).
-    const elsewhere = filterItems(engine.value?.data.value?.items ?? [], { category: 'all', status: 'all', tags: [], query: q, onlyProviders: null }).length;
+    const elsewhere = filterItems(engine.value?.data.value?.items ?? [], { category: 'all', status: 'all', tags: [], genres: [], query: q, onlyProviders: null }).length;
     return (
       <div class="empty">
         <div class="h-title">« {q} » n'est pas dans ta liste</div>

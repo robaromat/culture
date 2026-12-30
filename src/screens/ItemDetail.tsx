@@ -4,6 +4,7 @@ import { Cover } from '../components/Cover';
 import { ProviderBadges, Stars, TagChip } from '../components/bits';
 import { CAT_ICON } from '../components/catIcon';
 import { CATEGORIES, statusesFor, statusLabel } from '../model/labels';
+import { isGenre } from '../model/genres';
 import { deleteItem, setStatus } from '../model/ops';
 import type { Item, Status, Tag } from '../model/types';
 import { mutate } from '../sync/store';
@@ -124,13 +125,18 @@ export function ItemDetail({ item, tags }: { item: Item; tags: Tag[] }) {
             <div class="small">Données de disponibilité : JustWatch</div>
           </div>
         )}
-        <div class="sect">
-          <h3>Tags</h3>
-          <div class="r-line flat">
-            {itemTags.length ? itemTags.map((t) => <TagChip key={t.id} tag={t} />) : <span class="small">Aucun tag</span>}
-            <a class="linkbtn" href={hrefOf({ name: 'edit', id: item.id })}><Icon name="plus" />{itemTags.length ? 'Modifier' : 'Ajouter'}</a>
+        {[
+          { title: 'Genres', none: 'Aucun genre', list: itemTags.filter(isGenre) },
+          { title: 'Tags', none: 'Aucun tag', list: itemTags.filter((t) => !isGenre(t)) },
+        ].map(({ title, none, list }) => (
+          <div class="sect" key={title}>
+            <h3>{title}</h3>
+            <div class="r-line flat">
+              {list.length ? list.map((t) => <TagChip key={t.id} tag={t} />) : <span class="small">{none}</span>}
+              <a class="linkbtn" href={hrefOf({ name: 'edit', id: item.id })}><Icon name="plus" />{list.length ? 'Modifier' : 'Ajouter'}</a>
+            </div>
           </div>
-        </div>
+        ))}
         {item.rating > 0 && (
           <div class="sect"><h3>Ma note</h3><Stars value={item.rating} /></div>
         )}

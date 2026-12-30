@@ -16,6 +16,7 @@ import { Tags } from './screens/Tags';
 import { ImportImdb } from './screens/ImportImdb';
 import { ArticleImport } from './screens/ArticleImport';
 import { pendingDraft } from './state/draft';
+import { watchGenres } from './sync/genres';
 import { refreshStaleAvailability } from './sync/availabilityRefresh';
 
 function Screen() {
@@ -50,7 +51,10 @@ export function App() {
     installSyncTriggers();
     if (configured && !engine.value)
       void startSync()
-        .then(() => refreshStaleAvailability())
+        .then(() => {
+          watchGenres();
+          return refreshStaleAvailability();
+        })
         .then(() => {
           // Fiches venues d'IMDb pas encore complétées (affiche, disponibilité) : on s'en occupe en arrière-plan.
           if (settings.value.tmdbKey && engine.value?.data.value?.items.some(needsEnrichment)) void enrichImported();

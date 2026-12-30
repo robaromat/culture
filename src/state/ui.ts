@@ -18,12 +18,13 @@ const prefs = loadPrefs();
 
 export const fCategory = signal<Category | 'all'>('all');
 export const fStatus = signal<StatusFilter>('a_decouvrir');
+/** Tags ET genres cochés : le filtre les sépare selon leur type. */
 export const fTags = signal<string[]>([]);
 export const fQuery = signal('');
 export const fSubs = signal(false);
 export const sortKey = signal<SortKey>(prefs.sort);
 export const viewMode = signal<'list' | 'grid'>(prefs.view);
-export const sheet = signal<null | 'tags' | 'sort'>(null);
+export const sheet = signal<null | 'tags' | 'genres' | 'sort'>(null);
 
 effect(() => {
   const v = { sort: sortKey.value, view: viewMode.value };

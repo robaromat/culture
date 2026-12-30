@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 import { engine } from '../sync/store';
 import { SORT_LABELS, type SortKey } from '../model/filter';
 import { fTags, sheet, sortKey, toast, toggleTagFilter } from '../state/ui';
+import { isGenre } from '../model/genres';
 import { applyUpdate, updateReady } from '../pwa';
 
 /** Panneaux du bas (téléphone) / boîtes centrées (grand écran) pour les tags et le tri. */
@@ -17,11 +18,15 @@ export function Sheet() {
   if (!which) return null;
   const data = engine.value?.data.value;
   const close = () => (sheet.value = null);
+  const genres = which === 'genres';
+  const choices = (data?.tags ?? []).filter((t) => isGenre(t) === genres).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const picked = choices.filter((t) => fTags.value.includes(t.id));
+  const other = (data?.tags ?? []).some((t) => isGenre(t) !== genres && fTags.value.includes(t.id));
 
   return (
     <>
       <div class="backdrop" onClick={close} />
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={which === 'tags' ? 'Filtrer par tags' : 'Trier'}>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label={which === 'sort' ? 'Trier' : genres ? 'Filtrer par genres' : 'Filtrer par tags'}>
         <div class="grab" />
         {which === 'sort' ? (
           <>
@@ -35,9 +40,13 @@ export function Sheet() {
           </>
         ) : (
           <>
-            <h2>Tags</h2>
-            <p class="small">Les fiches doivent avoir tous les tags cochés.</p>
-            {[...(data?.tags ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((t) => (
+            <h2>{genres ? 'Genres' : 'Tags'}</h2>
+            <p class="small">
+              Coche-en plusieurs : les fiches qui en ont au moins un s'affichent.
+              {other && (genres ? ' Tes tags cochés restent appliqués.' : ' Tes genres cochés restent appliqués.')}
+            </p>
+            {!choices.length && <p class="small">{genres ? 'Aucun genre pour l’instant : ils arrivent de TMDB pour les films et séries.' : 'Aucun tag pour l’instant.'}</p>}
+            {choices.map((t) => (
               <button key={t.id} class="opt" aria-pressed={fTags.value.includes(t.id)} onClick={() => toggleTagFilter(t.id)}>
                 <span class="tag" style={{ '--tc': t.color }}>{t.name}</span>
                 <span class="small">{data?.items.filter((i) => i.tags.includes(t.id)).length}</span>
@@ -46,7 +55,7 @@ export function Sheet() {
             ))}
             <div class="btnrow sheet-actions">
               <button class="btn small primary" onClick={close}>Voir les fiches</button>
-              {fTags.value.length > 0 && <button class="btn small ghost" onClick={() => (fTags.value = [])}>Tout décocher</button>}
+              {picked.length > 0 && <button class="btn small ghost" onClick={() => (fTags.value = fTags.value.filter((id) => !picked.some((t) => t.id === id)))}>Tout décocher</button>}
             </div>
           </>
         )}

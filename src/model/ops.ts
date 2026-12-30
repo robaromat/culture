@@ -1,4 +1,4 @@
-import type { DataFile, Item, Status, Tag } from './types';
+import type { DataFile, Item, Status, Tag, TagKind } from './types';
 import { newId } from '../lib/ids';
 
 // Opérations pures sur data.json : chacune renvoie un nouvel objet (rien n'est modifié en place),
@@ -51,11 +51,11 @@ export function deleteItem(d: DataFile, id: string): DataFile {
   return { ...d, items: d.items.filter((i) => i.id !== id) };
 }
 
-export function createTag(d: DataFile, name: string, color: string): { data: DataFile; tag: Tag } {
+export function createTag(d: DataFile, name: string, color: string, kind: TagKind = 'tag'): { data: DataFile; tag: Tag } {
   const clean = name.trim();
   const existing = d.tags.find((t) => t.name.toLocaleLowerCase('fr') === clean.toLocaleLowerCase('fr'));
   if (existing) return { data: d, tag: existing };
-  const tag: Tag = { id: newId('t'), name: clean, color };
+  const tag: Tag = { id: newId('t'), name: clean, color, kind };
   return { data: { ...d, tags: [...d.tags, tag] }, tag };
 }
 
