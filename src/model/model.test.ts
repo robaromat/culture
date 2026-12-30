@@ -103,8 +103,9 @@ describe('genres', () => {
     return { d: d.data, id: d.id };
   };
   it('traduit les genres TMDB, films et séries', () => {
-    expect(genreNames([80, 18, 10770])).toEqual(['polar', 'drame']);
-    expect(genreNames([10759, 12])).toEqual(['action', 'aventure']);
+    expect(genreNames([{ id: 80 }, { id: 18 }, { id: 10770 }])).toEqual(['polar', 'drame', 'téléfilm']);
+    expect(genreNames([{ id: 10759 }, { id: 12 }])).toEqual(['action', 'aventure']);
+    expect(genreNames([{ id: 99999, name: 'Film Noir' }])).toEqual(['film noir']); // inconnu : créé avec le nom TMDB
   });
   it('range les anciens tags de genre, une seule fois', () => {
     const a = adoptGenres(old().d);
@@ -117,8 +118,10 @@ describe('genres', () => {
     const { d, id } = old();
     expect(needsGenres(d.items[0]!)).toBe(true);
     const r = applyGenres(d, new Map([[id, ['polar', 'science-fiction']]]));
-    expect(r.items[0]).toMatchObject({ tags: ['t_f', 'g_polar', 'g_science-fiction'], genresFrom: 'tmdb', updatedAt: d.items[0]!.updatedAt });
+    expect(r.items[0]).toMatchObject({ tags: ['t_f', 'g_polar', 'g_science-fiction'], genresFrom: 'tmdb-2', updatedAt: d.items[0]!.updatedAt });
+    expect(r.tags.filter((t) => t.kind === 'genre').map((t) => t.name)).toEqual(['Comédie', 'polar', 'science-fiction']); // créés au besoin
     expect(needsGenres(r.items[0]!)).toBe(false);
+    expect(needsGenres({ ...r.items[0]!, genresFrom: 'tmdb' })).toBe(true); // classée par la v1.4.0 : une fois de plus
     expect(applyGenres(d, new Map([[id, ['comédie']]])).items[0]!.tags).toEqual(['t_f', 't_c']);
   });
   it('laisse les genres choisis à la main, et ceux que TMDB ne connaît pas', () => {
