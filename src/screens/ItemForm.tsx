@@ -3,8 +3,9 @@ import { Icon } from '../components/Icon';
 import { Cover } from '../components/Cover';
 import { CAT_ICON, CATEGORY_ORDER } from '../components/catIcon';
 import { CATEGORIES, statusesFor, statusLabel } from '../model/labels';
+import { isGenre } from '../model/genres';
 import { addItem, createTag, TAG_COLORS, updateItem, type ItemDraft } from '../model/ops';
-import type { Category, DataFile, Item, Status } from '../model/types';
+import type { Category, DataFile, Item, Status, TagKind } from '../model/types';
 import { engine, mutate } from '../sync/store';
 import { back, navigate } from '../router';
 import { safeHttpUrl } from '../lib/url';
@@ -18,7 +19,7 @@ const CREATOR_LABEL: Record<Category, string> = {
 
 const SOURCE_LABEL = { tmdb: 'TMDB', openlibrary: 'Open Library', spotify: 'Spotify', imdb: 'IMDb', manual: 'saisie manuelle' } as const;
 
-interface NewTag { tempId: string; name: string; color: string }
+interface NewTag { tempId: string; name: string; color: string; kind: TagKind }
 
 type Props = { mode: 'add'; category: Category; initial?: Partial<ItemDraft> } | { mode: 'edit'; item: Item };
 
@@ -35,14 +36,18 @@ export function ItemForm(props: Props) {
   const [d, setD] = useState<ItemDraft>(() => (props.mode === 'edit' ? { ...props.item } : blankDraft(props.category, props.initial)));
   const [yearText, setYearText] = useState(d.year ? String(d.year) : '');
   const [newTags, setNewTags] = useState<NewTag[]>([]);
-  const [tagEditor, setTagEditor] = useState<{ name: string; color: string } | null>(null);
+  const [tagEditor, setTagEditor] = useState<{ name: string; color: string; kind: TagKind } | null>(null);
+  const [genresTouched, setGenresTouched] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [moreOpen, setMoreOpen] = useState(editing && (d.rating > 0 || !!d.notes || !!d.link || !!d.cover));
 
   if (!data) return null;
   const set = <K extends keyof ItemDraft>(k: K, v: ItemDraft[K]) => setD((x) => ({ ...x, [k]: v }));
-  const toggleTag = (id: string) => set('tags', d.tags.includes(id) ? d.tags.filter((x) => x !== id) : [...d.tags, id]);
-  const allTags = [...data.tags.map((t) => ({ id: t.id, name: t.name, color: t.color })), ...newTags.map((t) => ({ id: t.tempId, name: t.name, color: t.color }))];
+  const toggleTag = (id: string) => {
+    if (allTags.find((t) => t.id === id)?.kind === 'genre') setGenresTouched(true);
+    set('tags', d.tags.includes(id) ? d.tags.filter((x) => x !== id) : [...d.tags, id]);
+  };
+  const allTags = [...data.tags.map((t) => ({ id: t.id, name: t.name, color: t.color, kind: (isGenre(t) ? 'genre' : 'tag') as TagKind })), ...newTags.map((t) => ({ id: t.tempId, name: t.name, color: t.color, kind: t.kind }))];
 
   function addNewTag() {
     if (!tagEditor) return;
@@ -53,7 +58,8 @@ export function ItemForm(props: Props) {
       if (!d.tags.includes(existing.id)) toggleTag(existing.id);
     } else {
       const tempId = `new_${newTags.length}`;
-      setNewTags([...newTags, { tempId, name, color: tagEditor.color }]);
+      setNewTags([...newTags, { tempId, name, color: tagEditor.color, kind: tagEditor.kind }]);
+      if (tagEditor.kind === 'genre') setGenresTouched(true);
       set('tags', [...d.tags, tempId]);
     }
     setTagEditor(null);
@@ -87,13 +93,21 @@ export function ItemForm(props: Props) {
       const idMap = new Map<string, string>();
       for (const nt of newTags) {
         if (!clean.tags.includes(nt.tempId)) continue;
-        const r = createTag(next, nt.name, nt.color);
+        const r = createTag(next, nt.name, nt.color, nt.kind);
         next = r.data;
         idMap.set(nt.tempId, r.tag.id);
       }
       const tags = [...new Set(clean.tags.map((t) => idMap.get(t) ?? t))].filter((t) => next.tags.some((x) => x.id === t));
-      if (props.mode === 'edit') return updateItem(next, props.item.id, { ...clean, tags });
-      const r = addItem(next, { ...clean, tags });
+      const by = genresTouched ? { genresFrom: 'manual' as const } : {};
+      if (props.mode === 'edit') {
+        // Genres non touchés : garder ceux de la fiche telle qu'elle est maintenant (TMDB a pu répondre entre-temps).
+        const genre = new Set(next.tags.filter(isGenre).map((t) => t.id));
+        const now = next.items.find((x) => x.id === props.item.id);
+        const kept = genresTouched || !now ? tags : [...tags.filter((t) => !genre.has(t)), ...now.tags.filter((t) => genre.has(t))];
+        const { genresFrom: _old, ...rest } = clean;
+        return updateItem(next, props.item.id, { ...rest, tags: kept, ...by });
+      }
+      const r = addItem(next, { ...clean, tags, ...by });
       newId = r.id;
       return r.data;
     });
@@ -160,26 +174,28 @@ export function ItemForm(props: Props) {
             </div>
           </div>
 
-          <div class="field">
-            <span class="flabel">Tags</span>
+          {(['genre', 'tag'] as const).map((kind) => (
+          <div class="field" key={kind}>
+            <span class="flabel">{kind === 'genre' ? 'Genres' : 'Tags'}</span>
             <div class="tagpick">
-              {allTags.map((t) => (
+              {allTags.filter((t) => t.kind === kind).map((t) => (
                 <button type="button" key={t.id} class="tag" style={{ '--tc': t.color }} aria-pressed={d.tags.includes(t.id)} onClick={() => toggleTag(t.id)}>
                   {t.name}
                 </button>
               ))}
               {!tagEditor && (
-                <button type="button" class="newtagbtn" onClick={() => setTagEditor({ name: '', color: TAG_COLORS[allTags.length % TAG_COLORS.length]! })}>
-                  + Nouveau tag
+                <button type="button" class="newtagbtn" onClick={() => setTagEditor({ name: '', kind, color: TAG_COLORS[allTags.length % TAG_COLORS.length]! })}>
+                  + Nouveau {kind}
                 </button>
               )}
             </div>
-            {tagEditor && (
+            {kind === 'genre' && !editing && d.source.provider === 'tmdb' && !genresTouched && <span class="small">Remplis tout seuls d’après TMDB si tu ne choisis rien.</span>}
+            {tagEditor?.kind === kind && (
               <div class="newtag">
                 <input
                   class="input"
                   id="nt-name"
-                  placeholder="Nom du tag, ex. à revoir"
+                  placeholder={kind === 'genre' ? 'Nom du genre, ex. roman' : 'Nom du tag, ex. à revoir'}
                   value={tagEditor.name}
                   ref={(el) => el?.focus()}
                   onInput={(e) => setTagEditor({ ...tagEditor, name: e.currentTarget.value })}
@@ -200,6 +216,7 @@ export function ItemForm(props: Props) {
               </div>
             )}
           </div>
+          ))}
 
           <div class="field">
             <label for="f-rec">Recommandé par</label>

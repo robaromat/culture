@@ -18,6 +18,7 @@ Application web personnelle pour noter les livres, films, séries, musiques et p
 |---|---|
 | Premier lancement sur un appareil | Coller le jeton GitHub (fine-grained, dépôt `culture-data` seul, Contents : Read and write, avec expiration) |
 | Films et séries (recherche, affiches, Netflix / Prime Video / Canal+ / Disney+ / Arte / France TV) | Réglages → clé TMDB |
+| Genres (comédie, polar…) | Remplis depuis TMDB pour les films et séries, modifiables sur la fiche ; séparés des tags personnels |
 | Recherche Spotify intégrée | Réglages → Client ID → « Se connecter à Spotify » (redirection déclarée : `https://robaromat.github.io/culture/`, compte ajouté dans User Management) |
 | Musique sans compte développeur | Coller un lien « Partager » Spotify dans l'écran + |
 | Importer une Watchlist IMDb | Réglages → Importer une liste IMDb (.csv ou .xlsx), revue avant import |

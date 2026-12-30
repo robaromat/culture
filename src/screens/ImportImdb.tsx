@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
+import { isGenre } from '../model/genres';
 import { Icon } from '../components/Icon';
 import { SyncBadge } from '../components/SyncBadge';
 import { engine, mutate } from '../sync/store';
@@ -159,7 +160,7 @@ export function ImportImdb() {
                 <div class="field">
                   <span class="flabel">Tags à ajouter à toutes les fiches importées</span>
                   <div class="tagpick">
-                    {data.tags.map((t) => (
+                    {data.tags.filter((t) => !isGenre(t)).map((t) => (
                       <button key={t.id} type="button" class="tag" style={{ '--tc': t.color }} aria-pressed={tagIds.includes(t.id)} onClick={() => setTagIds(tagIds.includes(t.id) ? tagIds.filter((x) => x !== t.id) : [...tagIds, t.id])}>
                         {t.name}
                       </button>

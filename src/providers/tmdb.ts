@@ -1,6 +1,7 @@
 import { settings } from '../settings/settings';
 import { trackedAvailability, type WatchProviders } from './availability';
 import { ProviderError, yearOf, type SearchResult } from './types';
+import { genreNames } from '../model/genres';
 import type { Availability } from '../model/types';
 import type { ItemDraft } from '../model/ops';
 
@@ -118,6 +119,17 @@ export async function tmdbDraft(kind: TmdbKind, id: number | string): Promise<Pa
 export async function fetchAvailability(kind: TmdbKind, id: string): Promise<Availability> {
   const wp = await get<WatchProviders>(`/${kind}/${id}/watch/providers`);
   return { providers: trackedAvailability(wp, settings.value.providers), checkedAt: new Date().toISOString() };
+}
+
+/** Genres d'un titre, avec les noms de l'app. Titre disparu de TMDB : liste vide. */
+export async function fetchGenres(kind: TmdbKind, id: string): Promise<string[]> {
+  try {
+    const d = await get<{ genres?: { id: number }[] }>(`/${kind}/${id}`);
+    return genreNames((d.genres ?? []).map((g) => g.id));
+  } catch (e) {
+    if (e instanceof ProviderError && /introuvable/.test(e.message)) return [];
+    throw e;
+  }
 }
 
 /** Retrouve un titre TMDB à partir de son identifiant IMDb (tt…). */

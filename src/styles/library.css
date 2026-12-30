@@ -89,6 +89,8 @@
 .r-body { min-width: 0; }
 .r-title { font-family: var(--f-display); font-weight: 600; font-size: 16.5px; line-height: 1.2; overflow-wrap: anywhere; }
 .r-meta { font-size: 13px; color: var(--muted); margin-top: 1px; overflow-wrap: anywhere; }
+.r-genres { font-style: italic; }
+.tagrows > h2 { margin: 8px 0 0; }
 .r-line { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
 .r-line.flat { margin: 0; }
 .tag { font-size: 12px; }

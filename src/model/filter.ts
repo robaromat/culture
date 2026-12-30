@@ -7,7 +7,8 @@ export type SortKey = 'added' | 'title' | 'rating' | 'year';
 export interface Filters {
   category: Category | 'all';
   status: StatusFilter;
-  tags: string[]; // la fiche doit avoir TOUS ces tags
+  tags: string[]; // la fiche doit avoir AU MOINS UN de ces tags…
+  genres: string[]; // … et au moins un de ces genres
   query: string;
   /** Clés des abonnements suivis ; si non vide, ne garder que les fiches disponibles sur l'un d'eux. */
   onlyProviders: string[] | null;
@@ -28,7 +29,8 @@ export function filterItems(items: readonly Item[], f: Filters): Item[] {
   return items.filter((i) => {
     if (f.category !== 'all' && i.category !== f.category) return false;
     if (f.status === 'a_decouvrir' ? i.status === 'termine' : f.status !== 'all' && i.status !== f.status) return false;
-    if (!f.tags.every((t) => i.tags.includes(t))) return false;
+    if (f.tags.length && !f.tags.some((t) => i.tags.includes(t))) return false;
+    if (f.genres.length && !f.genres.some((t) => i.tags.includes(t))) return false;
     if (f.onlyProviders && !i.availability?.providers.some((p) => f.onlyProviders!.includes(p))) return false;
     if (terms.length) {
       const hay = fold([i.title, i.creator, i.notes, i.recommendedBy, i.year ?? ''].join(' '));
