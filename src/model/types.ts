@@ -35,7 +35,7 @@ export interface Item {
   rating: number; // 0 à 5, 0 = non noté
   tags: string[]; // ids de Tag (genres compris)
   /** Qui a fixé les genres ; absent = pas encore classée. */
-  genresFrom?: 'tmdb' | 'manual';
+  genresFrom?: 'tmdb' | 'tmdb-2' | 'manual';
   notes: string;
   link: string | null;
   /** id = identifiant chez le fournisseur (TMDB, clé Open Library « /works/… », id Spotify). imdbId sert à repérer les doublons. */

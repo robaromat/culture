@@ -124,8 +124,8 @@ export async function fetchAvailability(kind: TmdbKind, id: string): Promise<Ava
 /** Genres d'un titre, avec les noms de l'app. Titre disparu de TMDB : liste vide. */
 export async function fetchGenres(kind: TmdbKind, id: string): Promise<string[]> {
   try {
-    const d = await get<{ genres?: { id: number }[] }>(`/${kind}/${id}`);
-    return genreNames((d.genres ?? []).map((g) => g.id));
+    const d = await get<{ genres?: { id: number; name?: string }[] }>(`/${kind}/${id}`);
+    return genreNames(d.genres ?? []);
   } catch (e) {
     if (e instanceof ProviderError && /introuvable/.test(e.message)) return [];
     throw e;
